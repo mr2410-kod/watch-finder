@@ -1,0 +1,695 @@
+<!doctype html>
+<html lang="ko" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>보는곳 찾기 — 오늘 무료로 볼 수 있는 스포츠·영화</title>
+<style>
+/* ============================================================
+   보는곳 찾기 (로컬 시안)
+   - 담백한 카드형 · 라이트는 뚜렷한 검정 테두리 / 다크는 흰 테두리
+   - 큰 글씨 · 모바일 하단 탭 · 외부 스크립트/CSS 없음(인라인만)
+   ============================================================ */
+:root{
+  --bg:#F7F5F0; --card:#FFFFFF; --card2:#F0EEE8; --ink:#111111; --muted:#4A4A4A; --line:#111111;
+  --chip-bg:#FFFFFF; --chip-on-bg:#111111; --chip-on-ink:#FFFFFF;
+  --free:#0B6B3A; --free-bg:#E3F4EA; --paid:#B3261E; --paid-bg:#FBE9E7; --unknown:#555555; --unknown-bg:#ECECEC;
+  --accent:#1746A2; --accent-bg:#E7EEFB; --warn-bg:#FFF6DA; --warn-line:#8A6A00;
+  --radius:14px; --maxw:940px;
+}
+html[data-theme="dark"]{
+  --bg:#0E0F11; --card:#181A1D; --card2:#22252A; --ink:#F5F5F5; --muted:#C2C5CA; --line:#F5F5F5;
+  --chip-bg:#181A1D; --chip-on-bg:#F5F5F5; --chip-on-ink:#111111;
+  --free:#7FE0A5; --free-bg:#123322; --paid:#FF9B92; --paid-bg:#3A1917; --unknown:#CFCFCF; --unknown-bg:#2B2E33;
+  --accent:#9DBBFF; --accent-bg:#1B2740; --warn-bg:#2E2A17; --warn-line:#E8C766;
+}
+@media (prefers-color-scheme: dark){
+  html[data-theme="auto"]{
+    --bg:#0E0F11; --card:#181A1D; --card2:#22252A; --ink:#F5F5F5; --muted:#C2C5CA; --line:#F5F5F5;
+    --chip-bg:#181A1D; --chip-on-bg:#F5F5F5; --chip-on-ink:#111111;
+    --free:#7FE0A5; --free-bg:#123322; --paid:#FF9B92; --paid-bg:#3A1917; --unknown:#CFCFCF; --unknown-bg:#2B2E33;
+    --accent:#9DBBFF; --accent-bg:#1B2740; --warn-bg:#2E2A17; --warn-line:#E8C766;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  font-size:17px; line-height:1.5; -webkit-text-size-adjust:100%; word-break:keep-all; overflow-wrap:anywhere;
+}
+button{font:inherit; color:inherit; cursor:pointer}
+a{color:var(--accent)}
+.wrap{max-width:var(--maxw); margin:0 auto; padding:0 14px 110px;}
+
+/* 상단 바 */
+.topbar{position:sticky; top:0; z-index:30; background:var(--bg); border-bottom:2px solid var(--line);}
+.topbar-in{max-width:var(--maxw); margin:0 auto; padding:10px 14px; display:flex; align-items:center; gap:10px;}
+.brand{display:flex; align-items:baseline; gap:8px; min-width:0}
+.brand b{font-size:22px; letter-spacing:-.02em; white-space:nowrap}
+.brand small{font-size:13px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.theme-btn{margin-left:auto; flex:none; border:2px solid var(--line); background:var(--card); border-radius:999px; padding:6px 12px; font-size:15px; font-weight:700;}
+
+/* 데이터 기준 바 */
+.databar{max-width:var(--maxw); margin:0 auto; padding:8px 14px 0; font-size:13.5px; color:var(--muted);}
+.databar span{display:inline-block; margin-right:10px}
+
+/* 탭 */
+.tabbar{position:fixed; left:0; right:0; bottom:0; z-index:40; background:var(--bg); border-top:2px solid var(--line); padding-bottom:env(safe-area-inset-bottom);}
+.tabbar-in{max-width:var(--maxw); margin:0 auto; display:grid; grid-template-columns:repeat(3,1fr);}
+.tabbar button{border:0; background:transparent; padding:11px 4px 12px; font-size:16px; font-weight:800; color:var(--muted); display:flex; flex-direction:column; align-items:center; gap:2px; line-height:1.2;}
+.tabbar button .ico{font-size:21px; line-height:1}
+.tabbar button[aria-selected="true"]{color:var(--ink); box-shadow:inset 0 3px 0 var(--line);}
+
+/* 섹션 */
+section{margin-top:18px}
+.sec-head{display:flex; align-items:baseline; gap:8px; margin:0 0 10px;}
+.sec-head h2{font-size:21px; margin:0; letter-spacing:-.02em}
+.sec-head .sub{font-size:14px; color:var(--muted)}
+h3.subhead{font-size:18px; margin:18px 0 8px}
+
+/* 카드 */
+.card{background:var(--card); border:2px solid var(--line); border-radius:var(--radius); padding:14px; margin-bottom:12px;}
+.card.hero{padding:16px; border-width:3px;}
+.muted{color:var(--muted)}
+.small{font-size:14px}
+
+/* 홈 - 무료 경기 */
+.free-card{display:flex; gap:12px; align-items:flex-start; background:var(--card); border:3px solid var(--line); border-radius:16px; padding:14px; margin-bottom:12px;}
+.free-card .when{flex:none; width:78px; text-align:center; border-right:2px solid var(--line); padding-right:10px;}
+.free-card .when .t{font-size:24px; font-weight:900; letter-spacing:-.02em; display:block}
+.free-card .when .d{font-size:13px; color:var(--muted); display:block}
+.free-card .body{min-width:0; flex:1}
+.free-card .lg{font-size:14px; font-weight:800; color:var(--accent); margin-bottom:2px}
+.free-card .match{font-size:21px; font-weight:900; letter-spacing:-.02em; line-height:1.3}
+.free-card .via{margin-top:6px; font-size:15px; color:var(--muted)}
+.free-card .actions{margin-top:10px; display:flex; gap:8px; flex-wrap:wrap}
+
+.badge{display:inline-block; border-radius:8px; padding:2px 8px; font-size:14px; font-weight:800; border:2px solid transparent; vertical-align:middle; white-space:nowrap}
+.badge.free{background:var(--free-bg); color:var(--free); border-color:var(--free)}
+.badge.paid{background:var(--paid-bg); color:var(--paid); border-color:var(--paid)}
+.badge.unknown{background:var(--unknown-bg); color:var(--unknown); border-color:var(--unknown)}
+.badge.plain{border-color:var(--line)}
+.cta{display:inline-block; text-decoration:none; font-weight:800; font-size:16px; border:2px solid var(--line); background:var(--ink); color:var(--bg); border-radius:10px; padding:8px 14px;}
+.cta.out{background:var(--card); color:var(--ink)}
+.cta:active{transform:translateY(1px)}
+
+/* 스포츠 목록 */
+.controls{background:var(--card); border:2px solid var(--line); border-radius:var(--radius); padding:12px; margin-top:12px;}
+.search-row{display:flex; gap:8px}
+.search-row input{flex:1; min-width:0; font:inherit; font-size:17px; padding:9px 12px; border:2px solid var(--line); border-radius:10px; background:var(--bg); color:var(--ink);}
+.search-row button{flex:none; border:2px solid var(--line); background:var(--ink); color:var(--bg); border-radius:10px; padding:0 14px; font-weight:800;}
+.chips{display:flex; flex-wrap:wrap; gap:8px; margin-top:10px}
+.chip{border:2px solid var(--line); background:var(--chip-bg); color:var(--ink); border-radius:999px; padding:6px 13px; font-size:15px; font-weight:700;}
+.chip[aria-pressed="true"]{background:var(--chip-on-bg); color:var(--chip-on-ink);}
+.chip .n{font-size:13px; opacity:.75; margin-left:3px}
+.row2{display:flex; gap:10px; align-items:center; margin-top:10px; flex-wrap:wrap}
+.row2 select{font:inherit; font-size:15px; padding:7px 10px; border:2px solid var(--line); border-radius:10px; background:var(--bg); color:var(--ink); max-width:100%;}
+.toggle{display:inline-flex; align-items:center; gap:7px; font-weight:800; font-size:15.5px; border:2px solid var(--line); border-radius:999px; padding:6px 12px; background:var(--chip-bg);}
+.toggle input{width:20px; height:20px; accent-color:var(--ink)}
+.count{font-size:14.5px; color:var(--muted); margin:10px 2px 0}
+
+.date-head{display:flex; align-items:baseline; gap:8px; margin:18px 0 8px; padding-bottom:6px; border-bottom:2px solid var(--line);}
+.date-head b{font-size:20px; letter-spacing:-.02em}
+.date-head span{font-size:14.5px; color:var(--muted)}
+.date-head .todaytag{background:var(--ink); color:var(--bg); border-radius:6px; padding:1px 7px; font-size:13px; font-weight:800}
+
+.gcard{display:grid; grid-template-columns:64px 1fr; gap:10px 12px; background:var(--card); border:2px solid var(--line); border-radius:var(--radius); padding:12px; margin-bottom:10px;}
+.gcard .time{font-size:20px; font-weight:900; letter-spacing:-.02em; padding-top:1px}
+.gcard .time small{display:block; font-size:12px; font-weight:600; color:var(--muted)}
+.gcard .meta{min-width:0}
+.gcard .league{font-size:13.5px; font-weight:800; color:var(--accent); margin-bottom:1px}
+.gcard .match{font-size:18.5px; font-weight:800; letter-spacing:-.02em; line-height:1.35}
+.match .vs{font-weight:600; color:var(--muted); font-size:15px; margin:0 5px}
+.gcard .foot{grid-column:1 / -1; display:flex; align-items:center; gap:8px; flex-wrap:wrap; border-top:1px dashed var(--line); padding-top:9px;}
+.gcard .foot .who{font-size:15px; font-weight:700; min-width:0; flex:1}
+.gcard .foot .who small{display:block; font-weight:500; color:var(--muted); font-size:12.5px}
+.gcard .foot a.cta{padding:6px 12px; font-size:15px}
+.gcard.free-now{border-width:3px}
+
+/* 영화 카드 */
+.mcard{display:grid; grid-template-columns:88px 1fr; gap:12px; background:var(--card); border:2px solid var(--line); border-radius:var(--radius); padding:12px; margin-bottom:12px;}
+.poster{width:88px; height:132px; border-radius:8px; border:2px solid var(--line); background:var(--card2); overflow:hidden; display:flex; align-items:center; justify-content:center; font-size:26px; font-weight:900; color:var(--muted);}
+.poster img{width:100%; height:100%; object-fit:cover; display:block}
+.mcard .info{min-width:0}
+.mcard .ttl{font-size:20px; font-weight:900; letter-spacing:-.02em; line-height:1.25}
+.mcard .meta{font-size:14.5px; color:var(--muted); margin-top:2px}
+.mcard .meta .rate{font-weight:800; color:var(--ink); margin-left:6px}
+.mcard .desc{font-size:15px; margin-top:6px; color:var(--ink); opacity:.9; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden;}
+.offers{margin-top:9px; display:flex; flex-direction:column; gap:6px}
+.offer{display:flex; align-items:center; gap:8px; flex-wrap:wrap; border:2px solid var(--line); border-radius:10px; padding:6px 9px; text-decoration:none; color:var(--ink); background:var(--bg); font-size:15.5px;}
+.offer:hover{background:var(--accent-bg)}
+.offer .kind{font-weight:900; font-size:13.5px; border-radius:6px; padding:1px 7px; border:2px solid transparent;}
+.kind.FREE{background:var(--free-bg); color:var(--free); border-color:var(--free)}
+.kind.ADS{background:var(--free-bg); color:var(--free); border-color:var(--free)}
+.kind.FLATRATE{background:var(--accent-bg); color:var(--accent); border-color:var(--accent)}
+.kind.RENT{background:var(--warn-bg); color:var(--ink); border-color:var(--warn-line)}
+.kind.BUY{background:var(--unknown-bg); color:var(--ink); border-color:var(--unknown)}
+.offer .pkg{font-weight:800}
+.offer .price{color:var(--muted); font-size:14.5px}
+.offer .go{margin-left:auto; font-weight:800; color:var(--accent); white-space:nowrap}
+.no-offer{font-size:14.5px; color:var(--muted); margin-top:8px}
+
+.note{background:var(--card2); border:2px solid var(--line); border-radius:12px; padding:12px; font-size:14.5px; color:var(--ink); margin-top:12px;}
+.note b{font-weight:900}
+.note.warn{background:var(--warn-bg); border-color:var(--warn-line)}
+.empty{background:var(--card); border:2px dashed var(--line); border-radius:var(--radius); padding:18px; text-align:center;}
+.empty > b{display:block; font-size:19px; margin-bottom:4px}
+.loading{padding:26px; text-align:center; color:var(--muted); font-size:17px}
+.more-btn{display:block; width:100%; margin:8px 0 0; padding:12px; border:2px solid var(--line); background:var(--card); color:var(--ink); border-radius:12px; font-weight:800; font-size:16px;}
+footer{margin-top:26px; font-size:13.5px; color:var(--muted); border-top:2px solid var(--line); padding-top:14px;}
+footer p{margin:4px 0}
+
+/* 데스크톱 넓은 화면: 카드 2열 */
+@media (min-width: 860px){
+  .grid2{display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:0 12px;}
+  .grid2 > .gcard, .grid2 > .mcard{margin-bottom:10px}
+}
+@media (max-width: 430px){
+  .brand small{display:none}
+}
+@media (max-width: 380px){
+  body{font-size:16px}
+  .free-card .when{width:66px}
+  .free-card .when .t{font-size:21px}
+  .mcard{grid-template-columns:76px 1fr}
+  .poster{width:76px; height:114px}
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand"><b>🎬 보는곳 찾기</b><small>무료로 볼 수 있는 곳부터</small></div>
+    <button class="theme-btn" id="themeBtn" type="button" aria-label="화면 밝기 바꾸기">🌙 다크</button>
+  </div>
+</header>
+<div class="databar" id="databar"></div>
+<main class="wrap" id="view"><div class="loading">불러오는 중…</div></main>
+<div class="wrap" style="padding-bottom:96px">
+  <footer id="foot">
+    <p><b>영상은 이 사이트에서 재생하지 않아요.</b> 각 서비스의 공식 앱·공식 페이지(또는 네이버 스포츠 경기 페이지)로만 이동합니다. 불법 스트리밍 링크는 하나도 넣지 않았습니다.</p>
+    <p id="footData"></p>
+    <p>리그별 중계권은 공개 발표 기준이며 실제 편성은 방송사 사정으로 바뀔 수 있어요. 경기·작품 전에 공식 편성표를 한 번 더 확인해 주세요.</p>
+    <p>로컬 시안(프로토타입) · 배포하지 않음</p>
+  </footer>
+</div>
+<nav class="tabbar" aria-label="화면 이동">
+  <div class="tabbar-in">
+    <button type="button" data-tab="home" aria-selected="true"><span class="ico">📺</span>오늘 무료</button>
+    <button type="button" data-tab="sports" aria-selected="false"><span class="ico">⚽</span>스포츠 일정</button>
+    <button type="button" data-tab="movies" aria-selected="false"><span class="ico">🎞️</span>영화·드라마</button>
+  </div>
+</nav>
+
+<script>
+/* ============================================================
+   상태 & 데이터 로딩
+   - data/sports.json  : 네이버 스포츠 일정(2026-12-29~2027-01-11) + 무료/유료 분류
+   - data/titles.json  : JustWatch 한국(KR) 인기작 + 시청처
+   - file:// 로 열면 fetch가 막히므로, 같은 내용을 담은 data/*.js (window.__WF_*)를 대신 씁니다.
+   ============================================================ */
+const STATE = {
+  tab: 'home',
+  sports: { q: '', sport: 'all', league: 'all', freeOnly: false, daysShown: 3 },
+  movies: { q: '', live: { status: 'idle', q: '', items: [], error: '' }, shown: 24 },
+  data: { sports: null, titles: null },
+  loadErrors: [],
+};
+
+const SPORT_ICON = { football: '⚽', basketball: '🏀', volleyball: '🏐', baseball: '⚾', general: '🎯' };
+const KIND_LABEL = { FREE: '무료', ADS: '광고형 무료', FLATRATE: '구독', RENT: '대여', BUY: '구매' };
+const KIND_ORDER = { FREE: 0, ADS: 1, FLATRATE: 2, RENT: 3, BUY: 4 };
+const WD = ['일', '월', '화', '수', '목', '금', '토'];
+
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function won(n){ return n == null ? '' : Number(n).toLocaleString('ko-KR') + '원'; }
+
+function loadScript(src){
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = src; s.onload = () => resolve(); s.onerror = () => reject(new Error('script load fail: ' + src));
+    document.head.appendChild(s);
+  });
+}
+async function loadData(name, jsonKey){
+  if (location.protocol !== 'file:') {
+    try {
+      const r = await fetch('data/' + name + '.json', {cache: 'no-store'});
+      if (r.ok) return await r.json();
+    } catch (e) { /* http가 아니면 아래 JS 폴백 사용 */ }
+  }
+  // file:// 로 열면 fetch가 막히므로 같은 내용을 담은 data/<name>.js (window.__WF_<name>)을 읽는다
+  try { await loadScript('data/' + name + '.js'); } catch (e) { /* 아래에서 null 처리 */ }
+  const fb = window['__WF_' + name];
+  if (fb) return fb;
+  STATE.loadErrors.push(name);
+  return null;
+}
+
+/* ---------- 날짜 도우미 (문자열 'YYYY-MM-DD' 기준, 시간대 흔들림 없이) ---------- */
+function parseDate(s){ const [y,m,d] = s.split('-').map(Number); return new Date(Date.UTC(y, m-1, d)); }
+function addDays(s, n){ const dt = parseDate(s); dt.setUTCDate(dt.getUTCDate() + n); return dt.toISOString().slice(0,10); }
+function fmtDate(s){ const dt = parseDate(s); return (dt.getUTCMonth()+1) + '월 ' + dt.getUTCDate() + '일 (' + WD[dt.getUTCDay()] + ')'; }
+function fmtDateShort(s){ const dt = parseDate(s); return (dt.getUTCMonth()+1) + '/' + dt.getUTCDate() + ' (' + WD[dt.getUTCDay()] + ')'; }
+function relLabel(dateStr, today){
+  if (dateStr === today) return '오늘';
+  if (dateStr === addDays(today, 1)) return '내일';
+  if (dateStr === addDays(today, -1)) return '어제';
+  return '';
+}
+function tsLabel(iso){
+  if (!iso) return '';
+  const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+  if (!m) return iso;
+  return m[1] + '-' + m[2] + '-' + m[3] + ' ' + m[4] + ':' + m[5];
+}
+
+/* ---------- 공통 조각 ---------- */
+function badge(w){
+  if (w.type === 'free') return '<span class="badge free">무료</span>';
+  if (w.type === 'paid') return '<span class="badge paid">유료</span>';
+  return '<span class="badge unknown">중계처 미확인</span>';
+}
+function watchSummary(w){
+  if (w.type === 'free') return '<b>' + esc(w.via || '네이버 스포츠') + '</b> 무료';
+  if (w.type === 'paid') return '<b>' + esc(w.platform) + '</b> · ' + esc(w.plan || '유료');
+  if (w.hint === 'sameLeagueFree') return '중계처 미확인 · 같은 리그 다른 경기는 네이버·치지직 무료(이 경기는 편성 전)';
+  return '국내 중계처 미확인 · 네이버에서 일정 확인';
+}
+function matchName(g){
+  if (g.home && g.away) return esc(g.home) + '<span class="vs">vs</span>' + esc(g.away);
+  return esc(g.title || '경기');
+}
+/* ============================================================
+   화면 1: 오늘 무료
+   ============================================================ */
+function renderHome(){
+  const D = STATE.data.sports;
+  if (!D) return '<div class="empty"><b>일정 데이터를 불러오지 못했어요</b><span class="muted">data/sports.json 파일이 같이 있는지 확인해 주세요.</span></div>';
+  const today = D.today;
+  const games = D.games;
+  const todayGames = games.filter(g => g.date === today);
+  const todayFree = todayGames.filter(g => g.free);
+  const allFree = games.filter(g => g.free);
+  const nextFree = allFree.find(g => g.date >= today) || null;
+  const weekEnd = addDays(today, 7);
+  const weekFree = allFree.filter(g => g.date > today && g.date <= weekEnd);
+  const tCounts = { free: 0, paid: 0, unknown: 0 };
+  todayGames.forEach(g => tCounts[g.watch.type]++);
+
+  let h = '';
+  h += '<section><div class="sec-head"><h2>' + esc(fmtDate(today)) + ' 오늘</h2><span class="sub">' + esc(D.window.from) + ' ~ ' + esc(D.window.to) + ' 일정</span></div>';
+
+  // 오늘의 무료 중계 (가장 위)
+  if (todayFree.length) {
+    h += '<div class="sec-head"><h2>오늘 무료로 볼 수 있는 경기</h2><span class="sub">' + todayFree.length + '경기</span></div>';
+    todayFree.forEach(g => {
+      h += '<article class="free-card">'
+        + '<div class="when"><span class="t">' + esc(g.time) + '</span><span class="d">' + esc(relLabel(g.date, today) || fmtDateShort(g.date)) + '</span></div>'
+        + '<div class="body">'
+        +   '<div class="lg">' + esc(g.league) + '</div>'
+        +   '<div class="match">' + matchName(g) + '</div>'
+        +   '<div class="via">' + badge(g.watch) + ' ' + esc(g.watch.via || g.watch.platform) + '<br>' + esc(g.watch.note || '') + '</div>'
+        +   '<div class="actions"><a class="cta" href="' + esc(g.watch.url) + '" target="_blank" rel="noopener">지금 보러가기 →</a> '
+        +   '<a class="cta out" href="' + esc(g.naverUrl) + '" target="_blank" rel="noopener">경기 정보</a></div>'
+        + '</div></article>';
+    });
+  } else {
+    h += '<div class="empty"><b>오늘은 무료 중계가 없어요</b>'
+      + (nextFree ? '<span class="muted">다음 무료 경기: ' + esc(fmtDate(nextFree.date)) + ' ' + esc(nextFree.time) + ' · ' + esc(nextFree.league) + ' · ' + (nextFree.home ? esc(nextFree.home) + ' vs ' + esc(nextFree.away) : esc(nextFree.title)) + '</span>' : '<span class="muted">앞으로 2주 안에 무료 중계가 없어요.</span>')
+      + '</div>';
+  }
+  h += '</section>';
+
+  // 오늘 경기 요약
+  h += '<section><div class="sec-head"><h2>오늘 경기 한눈에</h2><span class="sub">' + todayGames.length + '경기 · 무료 ' + tCounts.free + ' · 유료 ' + tCounts.paid + ' · 미확인 ' + tCounts.unknown + '</span></div>';
+  h += '<div class="grid2">';
+  todayGames.forEach(g => { h += gameCard(g, today); });
+  h += '</div></section>';
+
+  // 이번 주 무료
+  const weekShow = weekFree.slice(0, 8);
+  h += '<section><div class="sec-head"><h2>이번 주 무료 중계</h2><span class="sub">내일부터 7일 · ' + weekFree.length + '경기</span></div>';
+  if (weekFree.length) {
+    h += '<div class="grid2">';
+    weekShow.forEach(g => { h += gameCard(g, today); });
+    h += '</div>';
+    if (weekFree.length > weekShow.length) h += '<button type="button" class="more-btn" id="goFreeSports">무료 경기 ' + weekFree.length + '경기 모두 보기 (스포츠 일정 →)</button>';
+  } else {
+    h += '<div class="empty"><b>이번 주에는 무료 중계가 없어요</b></div>';
+  }
+  h += '</section>';
+
+  // 무료 판단 기준 안내
+  h += '<div class="note"><b>무료는 이렇게 정했어요</b><br>'
+    + '· <b>무료</b> — 네이버 스포츠 일정에 그 경기의 무료 생중계(네이버 스포츠·치지직 채널, 또는 KBSN스포츠 같은 무료 중계)가 붙어 있는 경기. 네이버 스포츠 앱/웹에서 무료로 봅니다.<br>'
+    + '· <b>유료</b> — 리그별 국내 중계권이 공개 발표로 확인된 경우만 이름을 적었어요. (EPL·라리가·분데스리가·리그1·챔피언십·FA컵·NBA → 쿠팡플레이 스포츠 패스, 세리에A → SPOTV NOW, KBL → TVING)<br>'
+    + '· <b>중계처 미확인</b> — 국내 중계처를 공개 자료로 확인하지 못한 리그. 유료·무료 어느 쪽으로도 단정하지 않았어요.<br>'
+    + '· 영상은 직접 재생하지 않고 공식 서비스/네이버 스포츠 경기 페이지로만 이동합니다.</div>';
+
+  return h;
+}
+
+/* ---------- 스포츠 경기 카드 ---------- */
+function gameCard(g, today){
+  const rel = relLabel(g.date, today);
+  const isFree = g.watch.type === 'free';
+  return '<article class="gcard' + (isFree ? ' free-now' : '') + '">'
+    + '<div class="time">' + esc(g.time) + '<small>' + (rel ? esc(rel) : esc(fmtDateShort(g.date))) + '</small></div>'
+    + '<div class="meta">'
+    +   '<div class="league">' + esc(g.league) + '</div>'
+    +   '<div class="match">' + matchName(g) + '</div>'
+    + '</div>'
+    + '<div class="foot">'
+    +   '<div class="who">' + badge(g.watch) + ' ' + watchSummary(g.watch) + '</div>'
+    +   '<a class="cta' + (isFree ? '' : ' out') + '" href="' + esc(g.watch.url) + '" target="_blank" rel="noopener">' + (isFree ? '보러가기 →' : '일정 보기 →') + '</a>'
+    + '</div></article>';
+}
+
+/* ============================================================
+   화면 2: 스포츠 일정
+   ============================================================ */
+function filteredSports(ignoreFreeOnly){
+  const D = STATE.data.sports;
+  if (!D) return [];
+  const S = STATE.sports;
+  const q = S.q.trim().toLowerCase();
+  return D.games.filter(g => {
+    if (S.sport !== 'all' && g.sport !== S.sport) return false;
+    if (S.league !== 'all' && g.leagueId !== S.league) return false;
+    if (!ignoreFreeOnly && S.freeOnly && !g.free) return false;
+    if (q && !((g.home + ' ' + g.away + ' ' + g.title + ' ' + g.league + ' ' + g.leagueId).toLowerCase().includes(q))) return false;
+    return true;
+  });
+}
+
+function renderSports(){
+  const D = STATE.data.sports;
+  if (!D) return '<div class="empty"><b>일정 데이터를 불러오지 못했어요</b></div>';
+  const S = STATE.sports;
+  const today = D.today;
+  const sportsList = [['all','전체'],['football','축구'],['basketball','농구'],['volleyball','배구'],['baseball','야구'],['general','기타']];
+  const sportCount = {};
+  D.games.forEach(g => { sportCount[g.sport] = (sportCount[g.sport] || 0) + 1; });
+
+  let h = '<section><div class="controls">';
+  h += '<div class="search-row"><input id="sportQ" type="search" inputmode="search" placeholder="팀·리그 검색 (예: 토트넘, V리그, 우리카드)" value="' + esc(S.q) + '" aria-label="팀·리그 검색">';
+  if (S.q) h += '<button type="button" id="sportQClear" aria-label="검색어 지우기">✕</button>';
+  h += '</div>';
+  h += '<div class="chips">';
+  sportsList.forEach(([k, label]) => {
+    const n = k === 'all' ? D.games.length : (sportCount[k] || 0);
+    h += '<button type="button" class="chip" data-sport="' + k + '" aria-pressed="' + (S.sport === k) + '">' + label + '<span class="n">' + n + '</span></button>';
+  });
+  h += '</div>';
+  h += '<div class="row2">';
+  h += '<label class="toggle"><input type="checkbox" id="freeOnly"' + (S.freeOnly ? ' checked' : '') + '> 무료만 보기</label>';
+  h += '<select id="leagueSel" aria-label="리그 선택"><option value="all">모든 리그 (' + D.leagues.length + ')</option>';
+  D.leagues.forEach(l => {
+    const tag = l.status === 'free' ? '무료' : (l.status === 'paid' ? '유료' : '미확인');
+    h += '<option value="' + esc(l.id) + '"' + (S.league === l.id ? ' selected' : '') + '>' + esc(l.name) + ' · ' + tag + ' (' + l.count + ')</option>';
+  });
+  h += '</select></div>';
+  h += '</div>';
+
+  const list = filteredSports();
+  const listAll = filteredSports(true);
+  const freeInFilter = listAll.filter(g => g.free).length;
+  const isFiltered = S.sport !== 'all' || S.league !== 'all' || S.freeOnly || !!S.q.trim();
+  h += '<div class="count">' + (isFiltered ? listAll.length + '경기 중 <b>' + list.length + '경기</b>' : '전체 <b>' + D.count + '경기</b>') + ' · 무료 ' + freeInFilter + '경기 (기준: 네이버 스포츠 일정의 무료 생중계 표시)</div>';
+
+  if (S.freeOnly && list.length) {
+    const freeLeagues = [...new Set(list.map(g => g.league))];
+    h += '<div class="note"><b>지금 무료로 볼 수 있는 리그:</b> ' + esc(freeLeagues.join(', ')) + ' — 네이버 스포츠·치지직에서 무료 시청</div>';
+  }
+
+  if (!list.length) {
+    h += '<div class="empty" style="margin-top:14px"><b>조건에 맞는 경기가 없어요</b><span class="muted">검색어를 줄이거나 "무료만 보기"를 꺼 보세요.</span></div></section>';
+    return h;
+  }
+
+  // 날짜별 묶음
+  const byDate = {};
+  list.forEach(g => { (byDate[g.date] = byDate[g.date] || []).push(g); });
+  const dates = Object.keys(byDate).sort();
+  const shownDates = dates.slice(0, S.daysShown);
+  shownDates.forEach(d => {
+    const rel = relLabel(d, today);
+    h += '<div class="date-head"><b>' + esc(fmtDate(d)) + '</b>' + (rel ? '<span class="todaytag">' + rel + '</span>' : '') + '<span>' + byDate[d].length + '경기</span></div>';
+    h += '<div class="grid2">';
+    byDate[d].forEach(g => { h += gameCard(g, today); });
+    h += '</div>';
+  });
+  if (dates.length > shownDates.length) {
+    h += '<button type="button" class="more-btn" id="moreSports">다음 날짜 더 보기 (남은 ' + (dates.length - shownDates.length) + '일 · ' + (list.length - shownDates.reduce((n, d) => n + byDate[d].length, 0)) + '경기)</button>';
+  }
+
+  h += '<div class="note"><b>분류 기준</b><br>'
+    + '· 무료 = 네이버 스포츠 일정 응답에 무료 생중계(치지직 채널·KBSN스포츠 등)가 붙은 경기<br>'
+    + '· 유료 = 리그별 국내 중계권 공개 발표로 확인: EPL·챔피언십·FA컵·라리가·분데스리가·리그1·코파델레이·에레디비시·NBA → 쿠팡플레이(스포츠 패스), 세리에A → SPOTV NOW, KBL → TVING<br>'
+    + '· 미확인 = 사우디·포르투갈·스코틀랜드·쿠프 드 프랑스·아시안컵·H리그·KBL D리그 등 중계처를 확인하지 못한 리그<br>'
+    + '· 출처: ' + esc(D.source.name) + ' (' + esc(tsLabel(D.generated_at)) + ' 기준 · ' + esc(D.window.from) + '~' + esc(D.window.to) + ')</div>';
+  h += '</section>';
+  return h;
+}
+
+/* ============================================================
+   화면 3: 영화·드라마 (JustWatch KR 시청처)
+   ============================================================ */
+function localSearchTitles(q){
+  const D = STATE.data.titles;
+  if (!D) return [];
+  const s = q.trim().toLowerCase();
+  if (!s) return D.titles;
+  return D.titles.filter(t => (t.title + ' ' + (t.originalTitle || '')).toLowerCase().includes(s));
+}
+
+function offerRow(o){
+  const label = KIND_LABEL[o.kind] || o.kind;
+  const price = o.price != null ? won(o.price) + (o.kind === 'RENT' ? ' (대여)' : o.kind === 'BUY' ? ' (구매)' : '') : '';
+  const inner = '<span class="kind ' + esc(o.kind) + '">' + esc(label) + '</span>'
+    + '<span class="pkg">' + esc(o.pkg) + '</span>'
+    + (o.pres ? '<span class="price">' + esc(o.pres) + '</span>' : '')
+    + (price ? '<span class="price">' + esc(price) + '</span>' : '')
+    + (o.url ? '<span class="go">열기 →</span>' : '<span class="go">링크 없음</span>');
+  return o.url ? '<a class="offer" href="' + esc(o.url) + '" target="_blank" rel="noopener">' + inner + '</a>' : '<div class="offer">' + inner + '</div>';
+}
+
+function movieCard(t){
+  const typeLabel = t.type === 'SHOW' ? '시리즈' : '영화';
+  const score = t.imdb || t.tmdb || null;
+  const initial = esc((t.title || '?').trim().slice(0,1));
+  const poster = t.poster ? '<img src="' + esc(t.poster) + '" alt="' + esc(t.title) + ' 포스터" loading="lazy" onerror="this.parentNode.textContent=\'' + initial + '\'">' : initial;
+  const offers = (t.offers || []).slice().sort((a,b) => (KIND_ORDER[a.kind] ?? 9) - (KIND_ORDER[b.kind] ?? 9));
+  return '<article class="mcard">'
+    + '<div class="poster">' + poster + '</div>'
+    + '<div class="info">'
+    +   '<div class="ttl">' + esc(t.title) + '</div>'
+    +   '<div class="meta">' + (t.year || '') + ' · ' + typeLabel + (score ? '<span class="rate">★ ' + esc(score) + '</span>' : '') + '</div>'
+    +   (t.desc ? '<div class="desc">' + esc(t.desc) + '</div>' : '')
+    +   '<div class="offers">' + (offers.length ? offers.slice(0, 6).map(offerRow).join('') : '<div class="no-offer">한국(KR) 시청처 정보가 없어요. (극장 상영작 등은 스트리밍 정보가 아직 없을 수 있어요)</div>') + '</div>'
+    + '</div></article>';
+}
+
+function renderMovies(){
+  const D = STATE.data.titles;
+  const M = STATE.movies;
+  const q = M.q.trim();
+  let h = '<section><div class="controls">'
+    + '<div class="search-row"><input id="movieQ" type="search" inputmode="search" placeholder="영화·드라마 제목 (예: 인터스텔라, 시그널)" value="' + esc(M.q) + '" aria-label="영화·드라마 제목 검색">'
+    + '<button type="button" id="movieSearchBtn">검색</button></div>'
+    + '<div class="count">한국(KR) 기준 · 구독/무료/광고형 무료/대여/구매를 모두 보여 주고, <b>무료가 있으면 맨 앞에</b> 둬요. · <a href="https://www.justwatch.com/kr/" target="_blank" rel="noopener">JustWatch 한국</a></div>'
+    + '</div></section>';
+
+  // 실시간(JustWatch) 검색 영역
+  const L = M.live;
+  if (L.status !== 'idle') {
+    h += '<section><div class="sec-head"><h2>JustWatch 실시간 검색</h2><span class="sub">' + (L.q ? '“' + esc(L.q) + '”' : '') + '</span></div>';
+    if (L.status === 'loading') h += '<div class="card loading">JustWatch에서 “' + esc(L.q) + '” 찾는 중…</div>';
+    else if (L.status === 'error') h += '<div class="note warn"><b>실시간 검색을 하지 못했어요.</b> ' + esc(L.error) + '<br>인터넷 연결이나 JustWatch 응답을 확인해 주세요. 지금은 미리 받아 둔 내 목록 결과만 보여 드려요.<br><a href="' + esc('https://www.justwatch.com/kr/%EA%B2%80%EC%83%89?q=' + encodeURIComponent(L.q)) + '" target="_blank" rel="noopener">JustWatch 사이트에서 직접 검색하기 →</a></div>';
+    else if (L.status === 'done') {
+      if (L.items.length) { h += '<div class="grid2">' + L.items.map(movieCard).join('') + '</div>'; }
+      else h += '<div class="empty"><b>“' + esc(L.q) + '” 검색 결과가 없어요</b><span class="muted">제목을 조금 다르게 적어 보세요.</span></div>';
+      h += '<div class="count">출처: JustWatch (KR) · 실시간 조회</div>';
+    }
+    h += '</section>';
+  }
+
+  // 미리 받아 둔 목록
+  if (!D) {
+    h += '<div class="empty" style="margin-top:14px"><b>영화·드라마 목록을 불러오지 못했어요</b><span class="muted">data/titles.json 파일을 확인해 주세요.</span></div>';
+    return h;
+  }
+  const local = localSearchTitles(q);
+  const showing = q ? local : local.slice(0, M.shown);
+  h += '<section><div class="sec-head"><h2>' + (q ? '“' + esc(q) + '” 내 목록 결과' : '한국 인기 영화·드라마') + '</h2><span class="sub">' + (q ? local.length + '개' : '미리 받아 둔 ' + D.titles.length + '개 중 ' + showing.length + '개') + '</span></div>';
+  if (!showing.length) {
+    h += '<div class="empty"><b>미리 받아 둔 목록에는 “' + esc(q) + '”가 없어요</b><span class="muted">위 <b>검색</b> 버튼을 누르면 JustWatch에서 실시간으로 찾아봐요.</span></div>';
+  } else {
+    h += '<div class="grid2">' + showing.map(movieCard).join('') + '</div>';
+    if (!q && local.length > M.shown) h += '<button type="button" class="more-btn" id="moreMovies">더 보기 (' + (local.length - M.shown) + '개)</button>';
+  }
+  h += '<div class="note"><b>시청처 안내</b><br>'
+    + '· 제목 옆 <b>무료</b>, <b>광고형 무료</b>가 있으면 맨 앞에 나와요. 구독·대여·구매는 그다음에 표시됩니다.<br>'
+    + '· 시청처 정보는 JustWatch 한국(KR) 데이터를 그대로 가져온 것이고, “열기”를 누르면 각 서비스 페이지로 이동해요. 영상은 이 사이트에서 재생하지 않아요.<br>'
+    + '· 출처: ' + esc(D.source) + ' (' + esc(tsLabel(D.generated_at)) + ' 수집)</div>';
+  h += '</section>';
+  return h;
+}
+
+/* ============================================================
+   렌더 & 이벤트
+   ============================================================ */
+const view = document.getElementById('view');
+const databar = document.getElementById('databar');
+
+function renderDatabar(){
+  const S = STATE.data.sports, T = STATE.data.titles;
+  let parts = [];
+  if (S) parts.push('<span>스포츠: ' + esc(S.source.name) + ' · ' + esc(tsLabel(S.generated_at)) + ' 기준</span>');
+  if (T) parts.push('<span>영화·드라마: JustWatch(KR) · ' + esc(tsLabel(T.generated_at)) + ' 수집</span>');
+  if (!parts.length) parts.push('<span>데이터 기준 시각을 불러오는 중…</span>');
+  databar.innerHTML = parts.join('');
+  const footData = document.getElementById('footData');
+  if (footData) {
+    let f = [];
+    if (S) f.push('스포츠: ' + S.source.name + ' (' + S.window.from + '~' + S.window.to + ', ' + S.count + '경기, ' + tsLabel(S.generated_at) + ' 수집)');
+    if (T) f.push('영화·드라마: ' + T.source + ' (' + T.count + '편, ' + tsLabel(T.generated_at) + ' 수집)');
+    footData.textContent = f.length ? ('데이터 — ' + f.join(' / ')) : '';
+  }
+}
+
+function render(){
+  const y = window.scrollY;
+  if (STATE.tab === 'home') view.innerHTML = renderHome();
+  else if (STATE.tab === 'sports') view.innerHTML = renderSports();
+  else view.innerHTML = renderMovies();
+  document.querySelectorAll('.tabbar button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === STATE.tab)));
+  renderDatabar();
+  // 입력 중 포커스 유지: 검색창 포커스가 렌더로 사라지지 않게
+  if (STATE._focus) { const el = document.getElementById(STATE._focus); if (el) { el.focus(); try { el.setSelectionRange(el.value.length, el.value.length); } catch(e){} } STATE._focus = null; }
+  else window.scrollTo(0, y);
+}
+
+/* 탭 전환 */
+document.querySelector('.tabbar').addEventListener('click', e => {
+  const b = e.target.closest('button[data-tab]');
+  if (!b) return;
+  if (STATE.tab === b.dataset.tab) { window.scrollTo({top:0, behavior:'smooth'}); return; }
+  STATE.tab = b.dataset.tab;
+  render();
+  window.scrollTo(0, 0);
+});
+
+/* 클릭 위임 */
+view.addEventListener('click', e => {
+  const t = e.target;
+  const chip = t.closest('.chip[data-sport]');
+  if (chip) { STATE.sports.sport = chip.dataset.sport; STATE.sports.daysShown = 3; render(); return; }
+  if (t.closest('#sportQClear')) { STATE.sports.q = ''; STATE.sports.daysShown = 3; render(); return; }
+  if (t.closest('#moreSports')) { STATE.sports.daysShown += 3; render(); return; }
+  if (t.closest('#goFreeSports')) { STATE.sports.freeOnly = true; STATE.sports.sport = 'all'; STATE.sports.league = 'all'; STATE.sports.daysShown = 3; STATE.tab = 'sports'; render(); window.scrollTo(0, 0); return; }
+  if (t.closest('#moreMovies')) { STATE.movies.shown += 24; render(); return; }
+  if (t.closest('#movieSearchBtn')) { doMovieSearch(); return; }
+});
+view.addEventListener('input', e => {
+  if (e.target.id === 'sportQ') { STATE.sports.q = e.target.value; STATE.sports.daysShown = 3; STATE._focus = 'sportQ'; render(); return; }
+  if (e.target.id === 'leagueSel') { STATE.sports.league = e.target.value; STATE.sports.daysShown = 3; render(); return; }
+  if (e.target.id === 'movieQ') { STATE.movies.q = e.target.value; STATE._focus = 'movieQ'; render(); return; }
+});
+view.addEventListener('change', e => {
+  if (e.target.id === 'freeOnly') { STATE.sports.freeOnly = e.target.checked; STATE.sports.daysShown = 3; render(); return; }
+  if (e.target.id === 'leagueSel') { STATE.sports.league = e.target.value; STATE.sports.daysShown = 3; render(); return; }
+});
+view.addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  if (e.target.id === 'movieQ') { e.preventDefault(); doMovieSearch(); }
+  if (e.target.id === 'sportQ') { e.preventDefault(); e.target.blur(); }
+});
+
+/* ---------- JustWatch 실시간 검색 (브라우저에서 직접, API 키 없음) ---------- */
+const JW_ENDPOINT = 'https://apis.justwatch.com/graphql';
+const Q_JW_SEARCH = 'query Search($country: Country!, $language: Language!, $first: Int!, $q: String!) { popularTitles(country: $country, language: $language, first: $first, filter: {searchQuery: $q}) { edges { node { id objectType content(country: $country, language: $language) { title originalReleaseYear } } } } }';
+const Q_JW_DETAIL = 'query Detail($nodeId: ID!, $country: Country!, $language: Language!) { node(id: $nodeId) { ... on MovieOrShow { id objectType content(country: $country, language: $language) { title originalTitle originalReleaseYear shortDescription posterUrl genres { shortName } runtime scoring { imdbScore tmdbScore } } offers(country: $country, platform: WEB) { monetizationType presentationType retailPrice(language: $language) currency package { clearName technicalName } standardWebURL } } } }';
+
+async function jwGql(query, variables){
+  const r = await fetch(JW_ENDPOINT, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({query, variables})});
+  if (!r.ok) throw new Error('JustWatch 응답 오류 ' + r.status);
+  const j = await r.json();
+  if (j.errors && j.errors.length) throw new Error(j.errors[0].message);
+  return j.data;
+}
+function jwMapDetail(node){
+  const c = node.content || {};
+  const sc = c.scoring || {};
+  const best = {};
+  (node.offers || []).forEach(o => {
+    const p = o.package || {};
+    const tech = p.technicalName || p.clearName || '';
+    if (tech === 'justwatchtvbeta') return;
+    const key = tech + '|' + o.monetizationType + '|' + o.retailPrice;
+    const order = { '4K': 0, HD: 1, SD: 2 };
+    const cur = best[key];
+    if (!cur || (order[o.presentationType] ?? 9) < (order[cur.pres] ?? 9)) {
+      best[key] = { pkg: p.clearName || tech, tech, kind: o.monetizationType, pres: o.presentationType || '', price: o.retailPrice, currency: o.currency, url: o.standardWebURL };
+    }
+  });
+  const offers = Object.values(best).sort((a,b) => ((KIND_ORDER[a.kind] ?? 9) - (KIND_ORDER[b.kind] ?? 9)) || a.pkg.localeCompare(b.pkg));
+  let desc = (c.shortDescription || '').trim(); if (desc.length > 220) desc = desc.slice(0, 219).trim() + '…';
+  return {
+    id: node.id, type: node.objectType, title: c.title || '', originalTitle: c.originalTitle || '', year: c.originalReleaseYear,
+    desc, poster: c.posterUrl ? ('https://images.justwatch.com' + c.posterUrl.replace('{profile}','s166').replace('{format}','jpg')) : null,
+    genres: (c.genres || []).map(g => g.shortName), runtime: c.runtime, imdb: sc.imdbScore, tmdb: sc.tmdbScore, offers,
+  };
+}
+
+async function doMovieSearch(){
+  const q = STATE.movies.q.trim();
+  if (!q) return;
+  STATE.movies.live = { status: 'loading', q, items: [], error: '' };
+  render();
+  try {
+    const s = await jwGql(Q_JW_SEARCH, {country:'KR', language:'ko', first:5, q});
+    const ids = s.popularTitles.edges.map(e => e.node.id).slice(0, 4);
+    const details = await Promise.all(ids.map(id => jwGql(Q_JW_DETAIL, {nodeId:id, country:'KR', language:'ko'})));
+    const items = details.map(d => d.node).filter(n => n && n.content).map(jwMapDetail);
+    STATE.movies.live = { status: 'done', q, items, error: '' };
+  } catch (err) {
+    let msg = String((err && err.message) || err);
+    if (/Failed to fetch|NetworkError|Load failed/i.test(msg)) msg = '네트워크 오류 — 연결이 없거나 JustWatch가 응답하지 않았어요';
+    STATE.movies.live = { status: 'error', q, items: [], error: msg };
+  }
+  render();
+}
+
+/* ---------- 테마 토글 (기본: 기기 설정 따라감) ---------- */
+const themeBtn = document.getElementById('themeBtn');
+function applyTheme(mode){
+  document.documentElement.setAttribute('data-theme', mode);
+  const dark = mode === 'dark' || (mode === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  themeBtn.textContent = dark ? '☀️ 라이트' : '🌙 다크';
+  try { localStorage.setItem('wf-theme', mode); } catch(e){}
+}
+themeBtn.addEventListener('click', () => {
+  const cur = document.documentElement.getAttribute('data-theme');
+  const dark = cur === 'dark' || (cur === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  applyTheme(dark ? 'light' : 'dark');
+});
+(function initTheme(){
+  let saved = 'auto';
+  try { saved = localStorage.getItem('wf-theme') || 'auto'; } catch(e){}
+  applyTheme(saved);
+})();
+
+/* ---------- 시작 ---------- */
+(async function init(){
+  const [sports, titles] = await Promise.all([loadData('sports'), loadData('titles')]);
+  STATE.data.sports = sports;
+  STATE.data.titles = titles;
+  render();
+})();
+</script>
+</body>
+</html>
