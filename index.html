@@ -100,6 +100,7 @@ h3.subhead{font-size:18px; margin:18px 0 8px}
 .search-row{display:flex; gap:8px}
 .search-row input{flex:1; min-width:0; font:inherit; font-size:17px; padding:9px 12px; border:2px solid var(--line); border-radius:10px; background:var(--bg); color:var(--ink);}
 .search-row button{flex:none; border:2px solid var(--line); background:var(--ink); color:var(--bg); border-radius:10px; padding:0 14px; font-weight:800;}
+[hidden]{display:none !important}
 .chips{display:flex; flex-wrap:wrap; gap:8px; margin-top:10px}
 .chip{border:2px solid var(--line); background:var(--chip-bg); color:var(--ink); border-radius:999px; padding:6px 13px; font-size:15px; font-weight:700;}
 .chip[aria-pressed="true"]{background:var(--chip-on-bg); color:var(--chip-on-ink);}
@@ -395,8 +396,8 @@ function renderSports(){
   D.games.forEach(g => { sportCount[g.sport] = (sportCount[g.sport] || 0) + 1; });
 
   let h = '<section><div class="controls">';
-  h += '<div class="search-row"><input id="sportQ" type="search" inputmode="search" placeholder="팀·리그 검색 (예: 토트넘, V리그, 우리카드)" value="' + esc(S.q) + '" aria-label="팀·리그 검색">';
-  if (S.q) h += '<button type="button" id="sportQClear" aria-label="검색어 지우기">✕</button>';
+  h += '<div class="search-row"><input id="sportQ" type="search" inputmode="search" autocomplete="off" placeholder="팀·리그 검색 (예: 토트넘, V리그, 우리카드)" value="' + esc(S.q) + '" aria-label="팀·리그 검색">';
+  h += '<button type="button" id="sportQClear" aria-label="검색어 지우기"' + (S.q ? '' : ' hidden') + '>✕</button>';
   h += '</div>';
   h += '<div class="chips">';
   sportsList.forEach(([k, label]) => {
@@ -413,6 +414,16 @@ function renderSports(){
   });
   h += '</select></div>';
   h += '</div>';
+  h += '<div id="sportResults">' + sportResultsHtml() + '</div>';
+  h += '</section>';
+  return h;
+}
+
+function sportResultsHtml(){
+  const D = STATE.data.sports;
+  const S = STATE.sports;
+  const today = D.today;
+  let h = '';
 
   const list = filteredSports();
   const listAll = filteredSports(true);
@@ -426,7 +437,7 @@ function renderSports(){
   }
 
   if (!list.length) {
-    h += '<div class="empty" style="margin-top:14px"><b>조건에 맞는 경기가 없어요</b><span class="muted">검색어를 줄이거나 "무료만 보기"를 꺼 보세요.</span></div></section>';
+    h += '<div class="empty" style="margin-top:14px"><b>조건에 맞는 경기가 없어요</b><span class="muted">검색어를 줄이거나 "무료만 보기"를 꺼 보세요.</span></div>';
     return h;
   }
 
@@ -451,7 +462,6 @@ function renderSports(){
     + '· 유료 = 리그별 국내 중계권 공개 발표로 확인: EPL·챔피언십·FA컵·라리가·분데스리가·리그1·코파델레이·에레디비시·NBA → 쿠팡플레이(스포츠 패스), 세리에A → SPOTV NOW, KBL → TVING<br>'
     + '· 미확인 = 사우디·포르투갈·스코틀랜드·쿠프 드 프랑스·아시안컵·H리그·KBL D리그 등 중계처를 확인하지 못한 리그<br>'
     + '· 출처: ' + esc(D.source.name) + ' (' + esc(tsLabel(D.generated_at)) + ' 기준 · ' + esc(D.window.from) + '~' + esc(D.window.to) + ')</div>';
-  h += '</section>';
   return h;
 }
 
@@ -494,14 +504,21 @@ function movieCard(t){
 }
 
 function renderMovies(){
-  const D = STATE.data.titles;
   const M = STATE.movies;
-  const q = M.q.trim();
   let h = '<section><div class="controls">'
-    + '<div class="search-row"><input id="movieQ" type="search" inputmode="search" placeholder="영화·드라마 제목 (예: 인터스텔라, 시그널)" value="' + esc(M.q) + '" aria-label="영화·드라마 제목 검색">'
+    + '<div class="search-row"><input id="movieQ" type="search" inputmode="search" autocomplete="off" placeholder="영화·드라마 제목 (예: 인터스텔라, 시그널)" value="' + esc(M.q) + '" aria-label="영화·드라마 제목 검색">'
     + '<button type="button" id="movieSearchBtn">검색</button></div>'
     + '<div class="count">한국(KR) 기준 · 구독/무료/광고형 무료/대여/구매를 모두 보여 주고, <b>무료가 있으면 맨 앞에</b> 둬요. · <a href="https://www.justwatch.com/kr/" target="_blank" rel="noopener">JustWatch 한국</a></div>'
     + '</div></section>';
+  h += '<div id="movieResults">' + movieResultsHtml() + '</div>';
+  return h;
+}
+
+function movieResultsHtml(){
+  const D = STATE.data.titles;
+  const M = STATE.movies;
+  const q = M.q.trim();
+  let h = '';
 
   // 실시간(JustWatch) 검색 영역
   const L = M.live;
@@ -588,17 +605,30 @@ view.addEventListener('click', e => {
   const t = e.target;
   const chip = t.closest('.chip[data-sport]');
   if (chip) { STATE.sports.sport = chip.dataset.sport; STATE.sports.daysShown = 3; render(); return; }
-  if (t.closest('#sportQClear')) { STATE.sports.q = ''; STATE.sports.daysShown = 3; render(); return; }
+  if (t.closest('#sportQClear')) { STATE.sports.q = ''; STATE.sports.daysShown = 3; const i = document.getElementById('sportQ'); if (i) i.value = ''; updateSportSearch(); i && i.focus(); return; }
   if (t.closest('#moreSports')) { STATE.sports.daysShown += 3; render(); return; }
   if (t.closest('#goFreeSports')) { STATE.sports.freeOnly = true; STATE.sports.sport = 'all'; STATE.sports.league = 'all'; STATE.sports.daysShown = 3; STATE.tab = 'sports'; render(); window.scrollTo(0, 0); return; }
   if (t.closest('#moreMovies')) { STATE.movies.shown += 24; render(); return; }
   if (t.closest('#movieSearchBtn')) { doMovieSearch(); return; }
 });
 view.addEventListener('input', e => {
-  if (e.target.id === 'sportQ') { STATE.sports.q = e.target.value; STATE.sports.daysShown = 3; STATE._focus = 'sportQ'; render(); return; }
+  // 한글 조합(IME) 중에도 검색창 DOM을 건드리지 않도록 결과 영역만 다시 그린다.
+  if (e.target.id === 'sportQ') { STATE.sports.q = e.target.value; STATE.sports.daysShown = 3; updateSportSearch(); return; }
   if (e.target.id === 'leagueSel') { STATE.sports.league = e.target.value; STATE.sports.daysShown = 3; render(); return; }
-  if (e.target.id === 'movieQ') { STATE.movies.q = e.target.value; STATE._focus = 'movieQ'; render(); return; }
+  if (e.target.id === 'movieQ') { STATE.movies.q = e.target.value; updateMovieSearch(); return; }
 });
+
+function updateSportSearch(){
+  const r = document.getElementById('sportResults');
+  if (r) r.innerHTML = sportResultsHtml();
+  const c = document.getElementById('sportQClear');
+  if (c) c.hidden = !STATE.sports.q;
+}
+
+function updateMovieSearch(){
+  const r = document.getElementById('movieResults');
+  if (r) r.innerHTML = movieResultsHtml();
+}
 view.addEventListener('change', e => {
   if (e.target.id === 'freeOnly') { STATE.sports.freeOnly = e.target.checked; STATE.sports.daysShown = 3; render(); return; }
   if (e.target.id === 'leagueSel') { STATE.sports.league = e.target.value; STATE.sports.daysShown = 3; render(); return; }
